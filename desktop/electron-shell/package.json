@@ -1,0 +1,14 @@
+{
+  "name": "baitayingzao",
+  "productName": "白塔营造",
+  "version": "1.0.0",
+  "description": "白塔营造 · 高原寺院",
+  "main": "main.js",
+  "author": "Tidewater / Ribo",
+  "license": "MIT",
+  "private": true,
+  "devDependencies": {
+    "@electron/packager": "^20.3.0",
+    "electron": "^45.0.0"
+  }
+}

@@ -1,0 +1,26 @@
+{
+  "format": "baita-enshrinement-v2",
+  "ingots": 408,
+  "ingotSource": "licensed yuanbao.glb, merged static pavement",
+  "wheel": {
+    "source": "寶篋印陀羅尼咒輪（悉曇，牟尼佛法流通網），金地朱砂重制",
+    "radius": 1.04,
+    "upright": true
+  },
+  "model": {
+    "file": "enshrinement.glb",
+    "bytes": 10379492,
+    "vertices": 174496,
+    "triangles": 196324,
+    "primitives": [
+      "CarvedStand",
+      "GoldFittings",
+      "IngotFloor",
+      "MantraWheel"
+    ]
+  },
+  "wheelFile": {
+    "file": "mantra-wheel.png",
+    "bytes": 383517
+  }
+}

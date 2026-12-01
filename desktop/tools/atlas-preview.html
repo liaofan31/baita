@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><title>经卷排版预览</title>
+<style>body{margin:0;background:#0d0b09;color:#e8dcc4;font:14px "PingFang SC",sans-serif}
+#wrap{display:flex;gap:24px;padding:24px;align-items:flex-start}
+canvas{background:#111;border-radius:6px;box-shadow:0 8px 30px #0008}
+#info{padding:0 24px 24px;line-height:1.8;font-size:13px;color:#b9a98a}</style></head>
+<body>
+<div id="info">载入中…</div>
+<div id="wrap">
+  <canvas id="page" width="700" height="700"></canvas>
+  <canvas id="roll" width="760" height="700"></canvas>
+</div>
+<script type="module">
+import { paginate, renderPagePixels, atlasSize, ATLAS, allColumns } from '../src/world/enshrine/SutraAtlas.js';
+
+const data = await fetch( '../src/world/enshrine/sutras.json' ).then( r => r.json() );
+const pages = data.sutras.flatMap( s => paginate( s ) );
+const totalChars = data.sutras.reduce( ( n, s ) => n + s.chars, 0 );
+document.getElementById( 'info' ).innerHTML =
+  `四部经 · ${totalChars} 字 · ${pages.length} 张带（每张 ${ATLAS.columns} 列 × ${ATLAS.column} 字，${atlasSize()}² 灰度）<br>` +
+  data.sutras.map( s => `${s.title}（${s.translator}，${s.chars} 字，${paginate(s).length} 张）` ).join( '<br>' );
+
+// ---------- 左：一张带（真实贴图） ----------
+const first = pages[ 2 ] || pages[ 0 ];
+const { canvas } = renderPagePixels( first );
+const out = document.getElementById( 'page' );
+const octx = out.getContext( '2d' );
+octx.fillStyle = '#0d0b09'; octx.fillRect( 0, 0, out.width, out.height );
+octx.drawImage( canvas, 0, 0, out.width, out.height );
+
+// ---------- 右：绕塔心木的经卷示意（拿真实字格做柱面投影） ----------
+const sutra = data.sutras[ 1 ];                    // 佛顶尊胜陀罗尼经：经文最密
+const cols = allColumns( sutra ).slice( 0, 96 );   // 96 列，够绕一圈多
+const cell = ATLAS.char, H = cell * ATLAS.column;
+const strip = document.createElement( 'canvas' );
+strip.width = cols.length * cell; strip.height = H;
+const sctx = strip.getContext( '2d' );
+sctx.fillStyle = '#000'; sctx.fillRect( 0, 0, strip.width, strip.height );
+sctx.fillStyle = '#fff'; sctx.font = `${cell * 0.92}px ${ATLAS.font}`;
+sctx.textAlign = 'center'; sctx.textBaseline = 'middle';
+cols.forEach( ( c, i ) => { for ( let r = 0; r < c.length; r ++ ) sctx.fillText( c[ r ], i * cell + cell / 2, r * cell + cell / 2 ); } );
+const pixels = sctx.getImageData( 0, 0, strip.width, strip.height );
+
+const roll = document.getElementById( 'roll' );
+const rctx = roll.getContext( '2d' );
+const W = roll.width, HH = roll.height;
+// 背景：洞窟里的暖光
+const bg = rctx.createRadialGradient( W / 2, HH * 0.45, 60, W / 2, HH * 0.5, W * 0.75 );
+bg.addColorStop( 0, '#3a2a18' ); bg.addColorStop( 1, '#0a0705' );
+rctx.fillStyle = bg; rctx.fillRect( 0, 0, W, HH );
+
+const cx = W / 2, R = 168, top = 96, bandH = HH - 240;
+// 心木（命木）
+rctx.fillStyle = '#4a2f1b';
+rctx.fillRect( cx - 7, top - 44, 14, bandH + 88 );
+const woodGrad = rctx.createLinearGradient( cx - 7, 0, cx + 7, 0 );
+woodGrad.addColorStop( 0, '#2a1a0e' ); woodGrad.addColorStop( .45, '#6b4526' ); woodGrad.addColorStop( 1, '#241407' );
+rctx.fillStyle = woodGrad; rctx.fillRect( cx - 7, top - 44, 14, bandH + 88 );
+
+// 柱面：把每一列按 sin/cos 投到前面半圆
+const visible = Math.PI;                     // 前半球
+const angles = cols.length;
+const srcColW = pixels.width / cols.length;
+const tmp = document.createElement( 'canvas' ); tmp.width = 8; tmp.height = pixels.height;
+const tctx = tmp.getContext( '2d' );
+
+for ( let i = 0; i < angles; i ++ ) {
+  const t = i / ( angles - 1 );
+  const theta = -Math.PI * 0.62 + t * visible * 1.24;   // 稍微绕到后面一点
+  const cos = Math.cos( theta );
+  if ( cos <= 0.02 ) continue;
+  const x = cx + R * Math.sin( theta );
+  const w = Math.max( 1, ( 2 * R * Math.PI / angles ) * cos * 1.25 );
+  // 逐列出图
+  const colCanvas = document.createElement( 'canvas' );
+  colCanvas.width = 2; colCanvas.height = pixels.height;
+  const cc = colCanvas.getContext( '2d' );
+  const img = cc.createImageData( 2, pixels.height );
+  for ( let y = 0; y < pixels.height; y ++ ) {
+    const sIdx = ( y * pixels.width + Math.floor( i * srcColW + srcColW / 2 ) ) * 4;
+    const v = pixels.data[ sIdx ];
+    for ( let k = 0; k < 2; k ++ ) {
+      const d = ( y * 2 + k ) * 4;
+      img.data[ d ] = 255 * Math.min( 1, v / 255 * 1.0 + 0.06 );
+      img.data[ d + 1 ] = 232 * Math.min( 1, v / 255 + 0.05 );
+      img.data[ d + 2 ] = 180 * Math.min( 1, v / 255 + 0.03 );
+      img.data[ d + 3 ] = 255;
+    }
+  }
+  cc.putImageData( img, 0, 0 );
+  rctx.globalAlpha = Math.pow( cos, 1.5 );
+  rctx.drawImage( colCanvas, x - w / 2, top, w, bandH );
+}
+rctx.globalAlpha = 1;
+
+// 柱面明暗
+const shade = rctx.createLinearGradient( cx - R, 0, cx + R, 0 );
+shade.addColorStop( 0, 'rgba(0,0,0,.72)' );
+shade.addColorStop( .22, 'rgba(0,0,0,.16)' );
+shade.addColorStop( .5, 'rgba(255,225,170,.10)' );
+shade.addColorStop( .78, 'rgba(0,0,0,.16)' );
+shade.addColorStop( 1, 'rgba(0,0,0,.72)' );
+rctx.fillStyle = shade; rctx.fillRect( cx - R, top, 2 * R, bandH );
+
+rctx.fillStyle = '#c9b28a'; rctx.font = '13px "PingFang SC"'; rctx.textAlign = 'center';
+rctx.fillText( '经卷绕塔心木（示意）· ' + sutra.title, cx, HH - 34 );
+
+window.__ready = true;
+</script>
+</body></html>

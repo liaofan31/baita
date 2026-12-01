@@ -1,0 +1,85 @@
+.merit-panel {
+	position: fixed;
+	top: 82px;
+	right: 72px;
+	z-index: 42;
+	width: 306px;
+	box-sizing: border-box;
+	padding: 16px;
+	/* 福地列表展开后界面会更长：矮屏幕上整块面板自己滚动，不把按钮顶出屏幕 */
+	max-height: calc(100vh - 100px);
+	overflow-y: auto;
+	overscroll-behavior: contain;
+	color: #f5eddd;
+	background: linear-gradient(145deg, rgba(78, 35, 25, .95), rgba(27, 20, 17, .94));
+	border: 1px solid rgba(221, 174, 61, .45);
+	border-radius: 4px;
+	box-shadow: 0 14px 42px rgba(0,0,0,.28), inset 0 2px #9a492d;
+	backdrop-filter: blur(14px);
+	font-family: "Microsoft YaHei", sans-serif;
+}
+.merit-panel header { display: flex; align-items: center; justify-content: space-between; padding-bottom: 12px; border-bottom: 1px solid rgba(221,174,61,.2); }
+.merit-panel header span { color: #d8b768; font-size: 9px; letter-spacing: .22em; }
+.merit-panel h2 { margin: 4px 0 0; font: 600 22px/1.2 "Noto Serif SC", "Songti SC", serif; letter-spacing: .12em; }
+.merit-panel header strong { display: flex; flex-direction: column; align-items: flex-end; color: #edc567; font-weight: 500; }
+.merit-panel header strong b { font: 500 24px/1.1 "JetBrains Mono", monospace; }
+.merit-panel header strong small { margin-top: 3px; color: #b9a789; font-size: 9px; font-weight: 400; letter-spacing: .2em; }
+.merit-stats { display: flex; justify-content: space-between; margin-top: 12px; color: #bfb19a; font-size: 10px; }
+.merit-stats b { color: #f4e7cb; font-weight: 500; }
+/* 当前福地：点一下就能切到别的福地，旧的福地原样留着 */
+.merit-panel .merit-fieldbar { display: flex; align-items: center; gap: 8px; width: 100%; margin-top: 11px; padding: 8px 10px;
+	color: #f1e3c6; background: rgba(221,174,61,.09); border: 1px solid rgba(221,174,61,.34); border-radius: 2px;
+	font: 11px "Microsoft YaHei", sans-serif; text-align: left; cursor: pointer; }
+.merit-panel .merit-fieldbar:hover { background: rgba(221,174,61,.18); border-color: #dcae52; }
+.merit-panel .merit-fieldbar b { flex: 0 1 auto; overflow: hidden; color: #f1e3c6; font: 600 12px "Noto Serif SC", "Songti SC", serif; letter-spacing: .08em; white-space: nowrap; text-overflow: ellipsis; }
+.merit-panel .merit-fieldbar em { flex: 0 0 auto; color: #a89a80; font-size: 9px; font-style: normal; }
+.merit-panel .merit-fieldbar span { flex: 0 0 auto; margin-left: auto; color: #dcae52; font-size: 9px; letter-spacing: .14em; }
+.merit-fields { margin-top: 8px; padding: 8px; background: rgba(18,12,10,.55); border: 1px solid rgba(221,174,61,.22); border-radius: 2px; }
+.merit-fields-head { padding: 0 2px 7px; color: #a2927a; font-size: 9px; line-height: 1.5; }
+.merit-fields-head b { color: #e2c58a; font-weight: 500; }
+.merit-fields-list { max-height: 216px; overflow-y: auto; overscroll-behavior: contain; }
+.merit-panel .merit-field-row { display: flex; align-items: baseline; gap: 6px; width: 100%; margin-bottom: 4px; padding: 7px 8px;
+	color: #ddcfb6; background: rgba(255,255,255,.04); border: 1px solid rgba(221,174,61,.16); border-radius: 2px;
+	font: 10px "Microsoft YaHei", sans-serif; text-align: left; cursor: pointer; }
+.merit-panel .merit-field-row:hover { border-color: #b98a45; background: rgba(221,174,61,.12); }
+.merit-panel .merit-field-row b { flex: 1 1 auto; overflow: hidden; color: #f1e3c6; font-size: 11px; font-weight: 500; white-space: nowrap; text-overflow: ellipsis; }
+.merit-panel .merit-field-row span { flex: 0 0 auto; color: #9d8d77; font-size: 9px; }
+.merit-panel .merit-field-row i { flex: 0 0 auto; padding: 1px 5px; color: #33220f; background: #dfb75d; border-radius: 2px; font-size: 8px; font-style: normal; }
+.merit-panel .merit-field-row.is-on { border-color: rgba(223,183,93,.75); background: rgba(125,48,38,.45); }
+.merit-fields-foot { display: grid; grid-template-columns: 1fr auto; gap: 6px; margin-top: 7px; }
+.merit-panel.is-fields .merit-actions, .merit-panel.is-fields .merit-size { opacity: .45; }
+.merit-capacity { height: 3px; margin: 8px 0 11px; background: rgba(255,255,255,.09); }
+.merit-capacity i { display: block; height: 100%; background: linear-gradient(90deg, #8d3527, #e3b957); transition: width .3s; }
+.merit-size { display: grid; grid-template-columns: auto 1fr; align-items: center; gap: 10px; margin: 0 0 10px; color: #bfb19a; font-size: 10px; }
+.merit-size select { min-width: 0; padding: 7px 8px; color: #f4e7cb; background: #3b251e; border: 1px solid rgba(221,174,61,.32); border-radius: 2px; font: 11px "Microsoft YaHei", sans-serif; cursor: pointer; }
+.merit-size select:focus { outline: 1px solid #dcae52; }
+.merit-panel > p { min-height: 34px; margin: 0 0 10px; color: #c4b6a1; font-size: 11px; line-height: 1.6; }
+.merit-scenery { margin: -2px 0 10px; color: #a99b82; font-size: 10px; line-height: 1.5; }
+.merit-scenery b { color: #d8c797; font-weight: 500; }
+.merit-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.merit-panel button { appearance: none; padding: 8px 6px; color: #e9ddc8; background: rgba(255,255,255,.045); border: 1px solid rgba(221,174,61,.25); border-radius: 2px; font: 11px "Microsoft YaHei", sans-serif; cursor: pointer; }
+.merit-panel button:hover { border-color: #dcae52; background: rgba(221,174,61,.12); }
+.merit-panel button:disabled { opacity: .45; cursor: default; }
+.merit-panel .merit-primary { color: #fff4d7; background: #7d3026; border-color: #a75b3d; }
+.merit-panel.is-active .merit-primary { color: #342314; background: #dfb75d; border-color: #f2d387; }
+.merit-panel .merit-xray { grid-column: 1 / -1; }
+.merit-panel .merit-xray.is-on { color: #342314; background: #dfb75d; border-color: #f2d387; }
+.merit-foot { display: flex; align-items: center; justify-content: space-between; margin-top: 10px; padding-top: 9px; border-top: 1px solid rgba(221,174,61,.12); }
+.merit-foot span { color: #9d8d77; font-size: 9px; }
+.merit-panel.is-active .merit-foot span { color: #edc567; }
+.merit-foot button { padding: 4px 7px; border: 0; color: #bbaa8e; background: transparent; font-size: 9px; }
+.merit-notice { position: fixed; left: 50%; top: 14%; z-index: 70; max-width: min(480px, 80vw); padding: 10px 20px; color: #f4e9d4; background: rgba(37,25,20,.88); border: 1px solid rgba(221,174,61,.45); border-radius: 3px; box-shadow: 0 8px 30px rgba(0,0,0,.25); font: 13px "Microsoft YaHei", sans-serif; letter-spacing: .05em; pointer-events: none; opacity: 0; transform: translate(-50%, 8px); transition: opacity .25s, transform .25s; }
+.merit-notice.is-on { opacity: 1; transform: translate(-50%, 0); }
+.merit-notice.is-blessing { color: #ffe6a0; border-color: #d9a947; }
+body.merit-building #app canvas { cursor: default; }
+@media (max-width: 800px) {
+	.merit-panel { top: 64px; right: 48px; width: 260px; padding: 12px; }
+	.merit-panel h2 { font-size: 18px; }
+	.merit-panel header strong b { font-size: 19px; }
+	.merit-panel > p { display: none; }
+	.merit-stats { margin-bottom: 8px; }
+}
+@media (max-width: 560px) {
+	.merit-panel { top: 58px; left: 10px; right: auto; width: 230px; }
+	.merit-actions button { font-size: 10px; }
+}
