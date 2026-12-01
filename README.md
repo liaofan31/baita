@@ -60,6 +60,12 @@ open ios/BaiTa.xcodeproj             # Xcode 打开
 - iOS 分辨率自适应阶梯（1.0–2.0x），面板可手动选档；后台/锁屏超 10 分钟自动存档重载；画面心跳看门狗在渲染假死时自动恢复。
 - 建造为逐座串行：动画期间按钮可点但不重复提交。
 
+## 使用约定
+
+本项目开源，**使用者须是正信佛子**：请以恭敬心、清净心使用本项目及其素材，用于闻思修、如法营造与善法传播；不得用于戏谑、贬损三宝或任何不如法的用途。愿以此功德，回向法界众生。
+
+This project is open source, and **its users are expected to be Buddhist practitioners of right faith**. Please use this project and its assets with respect and a pure intention — for study, practice, faithful stupa construction, and the sharing of wholesome teachings. It must not be used to mock or disparage the Three Jewels, or for any improper purpose. May the merit be dedicated to all sentient beings.
+
 ## 致谢与许可
 
 第三方素材（Poly Haven 扫描模型、Freesound 音频等）保留各自许可，详见 `desktop/CREDITS.md`；代码部分见 `desktop/LICENSE`。
