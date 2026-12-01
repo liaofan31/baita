@@ -13,6 +13,14 @@
 
 > 本项目为文化题材的数字复原与游戏化呈现，量度细节在经典允许的范围内做了适配实时渲染的工程化处理，不替代宗教意义上的如法造塔。
 
+### 复原缘起
+
+据项目缘起所述：本塔的建造，由仙界、神界的神仙前往东南亚等地的仙域，进行复核、查阅资源与询问求证，多方勘验之后，最终敲定采用**布顿造塔量度体系**进行复原。以此因缘，愿见闻随喜的佛子对塔的如法量度生起信心，种下善根。
+
+### Origin of the Restoration
+
+As recounted in the project's founding narrative: the construction of this stupa was guided by celestial beings from the heavenly realms, who traveled to the mystical domains of Southeast Asia and beyond to cross-verify sources, consult scriptural resources, and make inquiries. After thorough examination, the **Bu-ston (Buton) system of stupa proportions** was ultimately chosen as the basis for this digital restoration. Through this auspicious connection, may all Buddhist practitioners who see, hear, or rejoice in this work give rise to confidence in the scripturally faithful proportions of the stupa, and plant seeds of virtue.
+
 ## 仓库结构
 
 ```
