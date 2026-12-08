@@ -227,6 +227,30 @@ try {
   assert.deepEqual(fields.doc.fields.map(f => f.cursor), [fields.first.count, 3]);
   assert.ok(JSON.stringify(fields.doc).length < 64 * 1024, 'two fields should stay a compact save');
 
+  // 另辟新福地要沿用当前选定的塔体大小，不能重置回标准塔；各福地记住各自的选择
+  const sizeCarry = await page.evaluate(() => {
+    const f = window.__app.meritField;
+    const home = f.activeFieldId;
+    const homeSize = f.selectedSize;
+    const other = f.fields.find(field => field.id !== home);
+    f.switchField(other.id);
+    f.setSize(2.5);
+    const made = f.createField();
+    const carried = { active: f.selectedSize, stored: made.selectedSize };
+    f.buildNext(false);
+    const builtSize = f.renderTowers[0]?.size ?? f.sizeOption.scale;
+    f.switchField(other.id);
+    const own = f.selectedSize;
+    f.switchField(home);
+    const restored = f.selectedSize;
+    return { carried, builtSize, own, restored, homeSize };
+  });
+  assert.equal(sizeCarry.carried.active, 2.5, 'new field keeps the currently selected tower size');
+  assert.equal(sizeCarry.carried.stored, 2.5, 'carried size must be persisted with the new field');
+  assert.equal(sizeCarry.builtSize, 2.5, 'first tower in the new field uses the carried size');
+  assert.equal(sizeCarry.own, 2.5, 'the source field keeps its own size');
+  assert.equal(sizeCarry.restored, sizeCarry.homeSize, 'switching back restores each field\'s own size');
+
   // 切到旧福地时台基要按它自己的 ring 重建，塔不能被挤出台基外
   const swapped = await page.evaluate(() => {
     const f = window.__app.meritField;
@@ -284,6 +308,8 @@ try {
   assert.equal(afterGiant.overlaps, 0);
   assert.equal(afterGiant.outside.length, 0);
 
+  // 一座建完才能落下一塔：等大塔营造动画完整结束再提交下一座
+  await page.waitForFunction(() => !window.__app.meritField.isBuilding, null, { timeout: 15000 });
   const followStart = await page.evaluate(() => {
     const app = window.__app;
     app.meritField.setSize(1);

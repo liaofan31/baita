@@ -515,6 +515,8 @@ export class MeritField {
 		this._save();
 		const id = this.nextFieldId ++;
 		const field = emptyFieldState( id, name.trim().slice( 0, 12 ) || meritFieldName( this.fields.length + 1 ) );
+		// 新福地沿用当前选定的塔体大小，不重置回标准塔（切回旧福地仍用各自的选择）
+		field.selectedSize = this.selectedSize;
 		this.fields.push( field );
 		this._switch( field );
 		this.onNotice?.( `${ field.name } 已开辟 · 25 个塔位待建，旧福地随时可切回`, true );
