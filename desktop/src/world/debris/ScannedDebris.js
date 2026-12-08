@@ -3,6 +3,7 @@ import {
 	Uint32BufferAttribute, InstancedBufferAttribute, InstancedMesh, DynamicDrawUsage,
 } from '../../engine/index.js';
 import { Texture } from '../../engine/gpu/Texture.js';
+import { fitSize, atlasFactor, downsampleRGBA } from '../../engine/gpu/TextureBudget.js';
 import { generateMipmaps } from '../../engine/gpu/Mipmaps.js';
 import { commonModule } from '../../engine/render/wgsl/common.js';
 import { lodFadeModule, bandFade } from '../../materials/LODFade.js';
@@ -39,17 +40,28 @@ async function loadBytes( url ) {
 
 }
 
-// RGBA8 pixels of an image (top row first). The headless test runner may provide a decoder.
+// RGBA8 pixels of an image (top row first), clamped to the device's texture budget. The headless
+// test runner may provide a decoder.
 async function loadPixels( url ) {
 
 	if ( globalThis.__debrisImage ) return globalThis.__debrisImage( url );
 	const blob = await ( await fetch( url ) ).blob();
-	const bmp = await createImageBitmap( blob );
-	const cv = new OffscreenCanvas( bmp.width, bmp.height );
+	const probe = await createImageBitmap( blob );
+	const [ width, height ] = fitSize( probe.width, probe.height );
+	let bmp = probe;
+	if ( width !== probe.width || height !== probe.height ) {
+
+		probe.close && probe.close();
+		bmp = await createImageBitmap( blob, { resizeWidth: width, resizeHeight: height, resizeQuality: 'high' } );
+
+	}
+
+	const cv = new OffscreenCanvas( width, height );
 	const ctx = cv.getContext( '2d', { willReadFrequently: true } );
 	ctx.drawImage( bmp, 0, 0 );
-	const d = ctx.getImageData( 0, 0, bmp.width, bmp.height ).data;
-	return { data: new Uint8Array( d.buffer, d.byteOffset, d.byteLength ), width: bmp.width, height: bmp.height };
+	const d = ctx.getImageData( 0, 0, width, height ).data;
+	bmp.close && bmp.close();
+	return { data: new Uint8Array( d.buffer, d.byteOffset, d.byteLength ), width, height };
 
 }
 
@@ -92,10 +104,13 @@ export class ScannedDebris {
 		await Promise.all( maps.map( async ( m ) => {
 
 			const tiles = await Promise.all( SCAN_ASSETS.map( ( id ) => loadPixels( BASE + id + '_' + m + '.jpg' ) ) );
-			const T = tiles[ 0 ].width;
+			// the 2 x 2 atlas follows the device's texture budget (halved on phones)
+			const factor = atlasFactor( tiles[ 0 ].width * 2, tiles[ 0 ].height * 2 );
+			const T = Math.floor( tiles[ 0 ].width / factor );
 			const data = new Uint8Array( T * 2 * T * 2 * 4 );
-			tiles.forEach( ( t, k ) => {
+			tiles.forEach( ( raw, k ) => {
 
+				const t = factor > 1 ? downsampleRGBA( raw.data, raw.width, raw.height, factor ) : raw;
 				const ox = ( k % 2 ) * T, oy = Math.floor( k / 2 ) * T;
 				for ( let y = 0; y < T; y ++ ) data.set( t.data.subarray( y * T * 4, ( y + 1 ) * T * 4 ), ( ( oy + y ) * T * 2 + ox ) * 4 );
 

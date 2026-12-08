@@ -18,6 +18,7 @@
 //   globalThis.__assetFile( url ) -> ArrayBuffer, globalThis.__assetImage( bytes, mimeType ) -> { data, width, height }
 
 import { Matrix4, Quaternion, Vector3 } from '../math/index.js';
+import { fitSize } from '../gpu/TextureBudget.js';
 
 const COMPONENTS = { SCALAR: 1, VEC2: 2, VEC3: 3, VEC4: 4, MAT4: 16 };
 const ARRAYS = { 5120: Int8Array, 5121: Uint8Array, 5122: Int16Array, 5123: Uint16Array, 5125: Uint32Array, 5126: Float32Array };
@@ -196,17 +197,27 @@ function identities( n ) {
 
 }
 
-// Decoded RGBA8 pixels (top row first) of an embedded image.
+// Decoded RGBA8 pixels (top row first) of an embedded image, clamped to the device's texture
+// budget (engine/gpu/TextureBudget.js) so a 4096² source does not cost ~85 MB of VRAM on a phone.
 export async function decodeImage( bytes, mimeType ) {
 
 	if ( globalThis.__assetImage ) return globalThis.__assetImage( bytes, mimeType );
-	const bmp = await createImageBitmap( new Blob( [ bytes ], { type: mimeType } ), { colorSpaceConversion: 'none', premultiplyAlpha: 'none' } );
-	const cv = new OffscreenCanvas( bmp.width, bmp.height );
+	const blob = new Blob( [ bytes ], { type: mimeType } );
+	const probe = await createImageBitmap( blob, { colorSpaceConversion: 'none', premultiplyAlpha: 'none' } );
+	const [ width, height ] = fitSize( probe.width, probe.height );
+	let bmp = probe;
+	if ( width !== probe.width || height !== probe.height ) {
+
+		// resize while decoding: the full-size bitmap is released before the pixels are read back
+		probe.close && probe.close();
+		bmp = await createImageBitmap( blob, { colorSpaceConversion: 'none', premultiplyAlpha: 'none', resizeWidth: width, resizeHeight: height, resizeQuality: 'high' } );
+
+	}
+
+	const cv = new OffscreenCanvas( width, height );
 	const ctx = cv.getContext( '2d', { willReadFrequently: true } );
 	ctx.drawImage( bmp, 0, 0 );
-	const width = bmp.width, height = bmp.height;
 	const d = ctx.getImageData( 0, 0, width, height ).data;
-	// (read the size first: a closed ImageBitmap reports 0 x 0)
 	bmp.close && bmp.close();
 	return { data: new Uint8Array( d.buffer, d.byteOffset, d.byteLength ), width, height };
 

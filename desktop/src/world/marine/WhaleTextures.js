@@ -1,5 +1,6 @@
 import { Texture } from '../../engine/gpu/Texture.js';
 import { generateMipmaps } from '../../engine/gpu/Mipmaps.js';
+import { maxTextureSize, downsampleRGBA } from '../../engine/gpu/TextureBudget.js';
 
 // Minimal PNG decoder (8-bit RGBA, non-interlaced, all five filters) built on DecompressionStream,
 // so the whale's baked maps load identically in the browser and in headless tests, and upload
@@ -71,7 +72,11 @@ export async function decodePNG( buffer ) {
 export async function loadTexture( url, srgb ) {
 
 	const buf = await fetch( url ).then( ( r ) => r.arrayBuffer() );
-	const img = await decodePNG( buf );
+	let img = await decodePNG( buf );
+	// clamp to the device's texture budget (engine/gpu/TextureBudget.js): 4096 x 2048 maps are
+	// ~43 MB each with their mip chain, which a phone cannot afford twice
+	const factor = Math.max( 1, Math.floor( Math.max( img.width, img.height ) / Math.max( 1, maxTextureSize() || 1 ) ) );
+	if ( factor > 1 ) img = downsampleRGBA( img.data, img.width, img.height, factor );
 	// sampled with the shared anisotropic clamp sampler (was ClampToEdge, trilinear, anisotropy 8)
 	const tex = new Texture( {
 		label: url.split( '/' ).pop(),

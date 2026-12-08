@@ -7,6 +7,7 @@ import { generateMipmaps } from '../engine/gpu/Mipmaps.js';
 import { commonModule } from '../engine/render/wgsl/common.js';
 import { ShaderModule } from '../engine/gpu/Shader.js';
 import { decodeImage } from '../engine/loaders/GLTF.js';
+import { atlasFactor, downsampleRGBA } from '../engine/gpu/TextureBudget.js';
 import { standard } from '../materials/Materials.js';
 
 // Shared kit for the vendor stalls (FishStand, Chandlery): photoscanned CC0 surfaces and props from
@@ -61,15 +62,17 @@ async function pixels( url ) {
 // one texture array from same-sized images
 function arrayTexture( label, imgs, srgb ) {
 
-	const w = imgs[ 0 ].width, h = imgs[ 0 ].height;
-	const data = new Uint8Array( w * h * 4 * imgs.length );
-	imgs.forEach( ( im, i ) => {
+	const factor = atlasFactor( imgs[ 0 ].width, imgs[ 0 ].height );
+	const layers = imgs.map( ( im ) => factor > 1 ? downsampleRGBA( im.data, im.width, im.height, factor ) : im );
+	const w = layers[ 0 ].width, h = layers[ 0 ].height;
+	const data = new Uint8Array( w * h * 4 * layers.length );
+	layers.forEach( ( im, i ) => {
 
 		if ( im.width !== w || im.height !== h ) throw new Error( 'StallKit: ' + label + ' layer ' + i + ' is ' + im.width + 'x' + im.height );
 		data.set( im.data, w * h * 4 * i );
 
 	} );
-	const tex = new Texture( { label, width: w, height: h, depth: imgs.length, dimension: '2d-array', format: srgb ? 'rgba8unorm-srgb' : 'rgba8unorm', mips: true, usage: [ 'sample', 'copyDst' ], data } );
+	const tex = new Texture( { label, width: w, height: h, depth: layers.length, dimension: '2d-array', format: srgb ? 'rgba8unorm-srgb' : 'rgba8unorm', mips: true, usage: [ 'sample', 'copyDst' ], data } );
 	tex.getGPU();
 	generateMipmaps( tex );
 	return tex;

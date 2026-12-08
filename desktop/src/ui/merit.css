@@ -64,6 +64,8 @@
 .merit-panel.is-active .merit-primary { color: #342314; background: #dfb75d; border-color: #f2d387; }
 .merit-panel .merit-xray { grid-column: 1 / -1; }
 .merit-panel .merit-xray.is-on { color: #342314; background: #dfb75d; border-color: #f2d387; }
+.merit-panel .merit-auto { grid-column: 1 / -1; }
+.merit-panel .merit-auto.is-on { color: #342314; background: #dfb75d; border-color: #f2d387; }
 .merit-foot { display: flex; align-items: center; justify-content: space-between; margin-top: 10px; padding-top: 9px; border-top: 1px solid rgba(221,174,61,.12); }
 .merit-foot span { color: #9d8d77; font-size: 9px; }
 .merit-panel.is-active .merit-foot span { color: #edc567; }

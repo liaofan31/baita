@@ -219,7 +219,11 @@ export class MeshRenderer {
 		if ( ! byMat ) _layouts.set( geometry, byMat = new Map() );
 		const inst = object.isInstancedMesh ? ( object.instanceColor ? 2 : 1 ) : 0;
 		const mkey = inst ? material.id + ':' + inst : material.id;
-		let e = byMat.get( mkey );
+		// An instance whose shader needs the previous local offset gets a separate layout:
+		// the attribute list differs even though the material is shared with static meshes.
+		const prevKey = object.isInstancedMesh && object.instancePrev ? ':prev' : '';
+		const cacheKey = mkey + prevKey;
+		let e = byMat.get( cacheKey );
 		if ( e && e.version === material.version && e.attrsVersion === geometry.attributesVersion && ( ! inst || e.instanceMatrix === object.instanceMatrix ) ) {
 
 			const refs = e.refs, names = e.names, attrs = geometry.attributes;
@@ -239,7 +243,7 @@ export class MeshRenderer {
 		const names = vl.layout.filter( ( l ) => ! l.name.startsWith( 'instance' ) ).map( ( l ) => l.name );
 		e = { version: material.version, attrsVersion: geometry.attributesVersion, instanceMatrix: object.instanceMatrix, names, refs: names.map( ( n ) => geometry.attributes[ n ] ), vl };
 		vl.pipelines = new Map();
-		byMat.set( mkey, e );
+		byMat.set( cacheKey, e );
 		return vl;
 
 	}
@@ -259,6 +263,7 @@ export class MeshRenderer {
 		if ( object.isInstancedMesh ) {
 
 			for ( let i = 0; i < 4; i ++ ) attrs.push( { name: 'instanceMatrix' + i, attr: object.instanceMatrix, column: i } );
+			if ( object.instancePrev ) attrs.push( { name: 'instancePrev', attr: object.instancePrev } );
 			if ( object.instanceColor ) attrs.push( { name: 'instanceColor', attr: object.instanceColor } );
 
 		}

@@ -1,6 +1,7 @@
 import * as THREE from '../../engine/index.js';
 import { Texture } from '../../engine/gpu/Texture.js';
 import { generateMipmaps } from '../../engine/gpu/Mipmaps.js';
+import { textureBudget } from '../../engine/gpu/TextureBudget.js';
 import { Material } from '../../engine/render/Material.js';
 import { MeshRenderer } from '../../engine/render/MeshRenderer.js';
 import { createViewUniforms, setFrameCamera } from '../../engine/render/Frame.js';
@@ -24,7 +25,8 @@ const BLEND_DIST = 100; // m: three-frame blending within, nearest frame beyond
 const THIN = [ 140, 320 ]; // m: distance range over which the forest is thinned
 const THIN_FRACTION = 0.5; // share of the crowns removed at the far end
 const SHRUB_MAX = 180; // m: shrub impostors are dropped beyond (too small to matter)
-const FRAME_PX = 128;
+// 128 px per frame on the desktop (3840 x 768 atlas, ~41 MB with mips and depth), 64 px on phones
+const FRAME_PX = textureBudget.scale < 1 ? 64 : 128;
 
 // hemi-octahedral decode: (u, v) in [-1, 1]^2 -> unit direction with y >= 0
 export function octDecode( u, v, out = new THREE.Vector3() ) {

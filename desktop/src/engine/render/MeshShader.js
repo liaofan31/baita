@@ -52,6 +52,7 @@ export function buildMeshShader( material, layout, pass ) {
 	defs.PASS_LATE = pass.late ? 1 : 0;
 	defs.LIT = material.lit ? 1 : 0;
 	defs.INSTANCED = has.has( 'instanceMatrix0' ) ? 1 : 0;
+	defs.INSTANCE_PREV = has.has( 'instancePrev' ) ? 1 : 0;
 	defs.INSTANCE_COLOR = has.has( 'instanceColor' ) ? 1 : 0;
 	Object.assign( defs, pass.defines || {} );
 	defs.CLIP_DISTANCES = defs.REFRACTION_CLIP && GPU.features.has( 'clip-distances' ) ? 1 : 0;
@@ -174,7 +175,19 @@ ${ fetch }#if !HAS_POSITION
 #if INSTANCED
 	let im = mat4x4f( i.instanceMatrix0, i.instanceMatrix1, i.instanceMatrix2, i.instanceMatrix3 );
 	v.model = draw.model * im;
+#if INSTANCE_PREV
+	// The instance's own motion: last frame it sat translate( prevOffset ) * im
+	// (prevOffset = previous local translation - current local translation, in metres).
+	// The offset is applied on the left so the instance's own scale never warps it.
+	v.prevModel = draw.prevModel * mat4x4f(
+		vec4f( 1.0, 0.0, 0.0, 0.0 ),
+		vec4f( 0.0, 1.0, 0.0, 0.0 ),
+		vec4f( 0.0, 0.0, 1.0, 0.0 ),
+		vec4f( i.instancePrev.xyz, 1.0 )
+	) * im;
+#else
 	v.prevModel = draw.prevModel * im;
+#endif
 #else
 	v.model = draw.model;
 	v.prevModel = draw.prevModel;

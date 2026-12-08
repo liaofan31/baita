@@ -1,5 +1,8 @@
 import { MERIT_SIZE_OPTIONS } from '../world/MeritField.js';
 
+// 自动造塔：一座落成后隔这么久再落下一塔，让“落成”看得见。营造期间只等待，不排队。
+const AUTO_GAP = 0.35;
+
 export class MeritUI {
 
 	constructor( app ) {
@@ -9,6 +12,8 @@ export class MeritUI {
 		this.active = false;
 		this.follow = null;
 		this.buildingIndex = null;
+		this.auto = false;
+		this._autoGap = 0;
 		this.root = document.createElement( 'section' );
 		this.root.className = 'merit-panel tw-interactive';
 		this.root.setAttribute( 'aria-label', '造塔福地' );
@@ -35,6 +40,7 @@ export class MeritUI {
 			<div class="merit-actions">
 				<button data-action="visit" class="merit-primary">进入福地</button>
 				<button data-action="build">落下一塔</button>
+				<button data-action="auto" class="merit-auto" aria-pressed="false">自动造塔 · 关</button>
 				<button data-action="expand">扩建至 49 位</button>
 				<button data-action="overview">塔林全景</button>
 				<button data-action="xray" class="merit-xray" aria-pressed="false" title="透视塔腹装藏（快捷键 X）">透视眼 · 关</button>
@@ -55,6 +61,7 @@ export class MeritUI {
 			if ( button ) this.action( button.dataset.action );
 		} );
 		this.xrayButton = this.root.querySelector( '[data-action="xray"]' );
+		this.autoButton = this.root.querySelector( '[data-action="auto"]' );
 		this.fieldPanel = this.root.querySelector( '[data-role="fieldpanel"]' );
 		this.fieldRows = this.root.querySelector( '[data-role="fieldrows"]' );
 		this.fieldSignature = '';
@@ -75,9 +82,9 @@ export class MeritUI {
 			case 'visit': this.visit(); break;
 			case 'build':
 				if ( ! this.active ) this.setActive( true );
-				// Let the gentle camera move finish before the visible rising animation.
-				if ( this.field.buildNext( true, 1.2 ) ) this.followTower( this.field.cursor - 1 );
+				this.buildOnce();
 				break;
+			case 'auto': this.toggleAuto(); break;
 			case 'expand': this.field.expand(); break;
 			case 'fields': this.toggleFields(); break;
 			case 'newfield': this.newField(); break;
@@ -90,8 +97,63 @@ export class MeritUI {
 				this.showNotice( enshrinement.xray ? '透视眼 · 开 —— 塔腹里的经卷与金元宝' : '透视眼 · 关' );
 				break;
 			}
-			case 'main': this.follow = null; this.setActive( false ); this.app.setFreeCam( true ); this.app.whitePagoda.overviewCamera( this.app.fly ); break;
+			case 'main':
+				if ( this.auto ) this.setAuto( false, '已返回主塔 · 自动造塔停止' );
+				this.follow = null; this.setActive( false ); this.app.setFreeCam( true ); this.app.whitePagoda.overviewCamera( this.app.fly );
+				break;
 		}
+
+	}
+
+	// ------------------------------------------------------------ 自动造塔
+	// 提交一座。营造期间 buildNext 自己会拒绝，所以这里永远不会排队。
+	buildOnce() {
+
+		// Let the gentle camera move finish before the visible rising animation.
+		if ( ! this.field.buildNext( true, 1.2 ) ) return false;
+		this.followTower( this.field.cursor - 1 );
+		return true;
+
+	}
+
+	// 点一下开始，再点一下停下。按钮永不禁用：停下只是不再提交下一座，
+	// 正在营造的这一座会完整建完，不会留下半座塔。
+	toggleAuto() { this.setAuto( ! this.auto ); }
+
+	setAuto( on, notice ) {
+
+		on = !! on;
+		if ( on === this.auto ) return this.auto;
+		this.auto = on;
+		if ( on ) {
+			if ( ! this.active ) this.setActive( true );
+			this._autoGap = 0;
+			this.showNotice( '自动造塔已开启 · 每座落成后自动落下一塔，再点一次停下' );
+		} else if ( notice ) this.showNotice( notice );
+		this.refreshAuto();
+		return this.auto;
+
+	}
+
+	// 每帧驱动：只有当前这一座完全落成（field.isBuilding 为假）才提交下一座。
+	driveAuto( dt ) {
+
+		if ( ! this.auto ) return;
+		if ( this.field.isBuilding ) { this._autoGap = AUTO_GAP; return; }
+		this._autoGap -= dt;
+		if ( this._autoGap > 0 ) return;
+		// 提交不了（塔林圆满等）就停下，理由由福地自己的提示给出。
+		if ( ! this.buildOnce() ) { this.auto = false; this.refreshAuto(); }
+
+	}
+
+	refreshAuto() {
+
+		const b = this.autoButton;
+		if ( ! b ) return;
+		b.textContent = this.auto ? '自动造塔 · 开' : '自动造塔 · 关';
+		b.classList.toggle( 'is-on', this.auto );
+		b.setAttribute( 'aria-pressed', String( this.auto ) );
 
 	}
 
@@ -141,6 +203,7 @@ export class MeritUI {
 	pickField( id ) {
 
 		if ( id === this.field.activeFieldId ) { this.toggleFields( false ); return; }
+		if ( this.auto ) this.setAuto( false, '已切换福地 · 自动造塔停止' );
 		this.follow = null;
 		this.buildingIndex = null;
 		if ( this.field.switchField( id ) ) {
@@ -152,6 +215,7 @@ export class MeritUI {
 
 	newField() {
 
+		if ( this.auto ) this.setAuto( false, '已另辟新福地 · 自动造塔停止' );
 		this.follow = null;
 		this.buildingIndex = null;
 		if ( ! this.field.createField() ) return;
@@ -178,6 +242,7 @@ export class MeritUI {
 	update( dt ) {
 
 		this.refreshXray();
+		this.driveAuto( dt );
 		const f = this.follow;
 		if ( f ) {
 			f.time = Math.min( f.duration, f.time + dt );
@@ -248,6 +313,7 @@ export class MeritUI {
 	refresh() {
 
 		this.refreshXray();
+		this.refreshAuto();
 		const field = this.field;
 		const count = field.count, capacity = field.capacity;
 		this.root.querySelector( '[data-role="merit"]' ).textContent = field.merit.toLocaleString( 'zh-CN' );

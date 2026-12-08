@@ -45,6 +45,13 @@ export class InstancedMesh extends Mesh {
 		super( geometry, material );
 		this.type = 'InstancedMesh';
 		this.instanceMatrix = new InstancedBufferAttribute( new Float32Array( count * 16 ), 16 );
+		// Per-instance local-space offset ( x, y, z, 1 ) that the instance had *last* frame.
+		// The temporal filter needs the instance's own motion, and `draw.prevModel * im` cannot
+		// express it (im is this frame's matrix). The renderer rebuilds the previous model as
+		// `prevModel * im * translate( -offset )`, so an instance that animates on its own — a
+		// merit pagoda rising into place — gets a real motion vector instead of being treated as
+		// static, which is what left a ghost of its old position across the new frame.
+		this.instancePrev = new InstancedBufferAttribute( new Float32Array( count * 4 ), 4 );
 		this.instanceColor = null;
 		this.count = count;
 		this.boundingBox = null;
@@ -106,6 +113,7 @@ export class InstancedMesh extends Mesh {
 
 		super.copy( source, recursive );
 		this.instanceMatrix.copy( source.instanceMatrix );
+		if ( source.instancePrev ) this.instancePrev.copy( source.instancePrev );
 		if ( source.instanceColor !== null ) this.instanceColor = source.instanceColor.clone();
 		this.count = source.count;
 		if ( source.boundingBox !== null ) this.boundingBox = source.boundingBox.clone();

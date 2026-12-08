@@ -254,6 +254,8 @@ export class MeritField {
 			return { name: MERIT_BUILD_STEPS[ stage ], meshes, count: 0, slots: new Map() };
 		} );
 		this.matrix = new Matrix4();
+		// Previous-frame local Y of every live instance slot (tower + stage), for TAA motion vectors.
+		this._prevY = new Map();
 		this.quaternion = new Quaternion();
 		this.scale = new Vector3();
 		this.position = new Vector3();
@@ -803,6 +805,10 @@ export class MeritField {
 
 	_refreshInstances() {
 		this.renderTowers.length = 0;
+		// Slots are rebuilt from scratch, so previous-frame positions no longer map to
+		// the same instance. Start with no object motion on every rebuilt slot (a stale
+		// value could give a just-built tower a bogus motion vector for one frame).
+		this._prevY.clear();
 		const manualCount = Math.min( this.manual.size, Math.floor( RENDER_CAPACITY / 4 ) );
 		const sequentialCount = Math.min( this.cursor, RENDER_CAPACITY - manualCount );
 		const start = this.cursor - sequentialCount;
@@ -904,10 +910,26 @@ export class MeritField {
 		this.scale.setScalar( tower.size );
 		this.matrix.compose( this.position, this.quaternion, this.scale );
 		const part = this.parts[ stage ];
+		const key = tower.index + ':' + stage;
 		part.slots.set( tower.index, slot );
+		// The instance's own displacement since last frame, applied in world space on the
+		// left of the instance matrix (see MeshShader's INSTANCE_PREV branch). Without it the
+		// temporal filter cannot see the rising motion and smears the old position into the
+		// new one — a visible ghost on the big towers, whose travel is 47x a normal one's.
+		let prevY = this._prevY.get( key );
+		if ( prevY === undefined ) prevY = this.position.y; // first frame: no object motion
+		this._prevY.set( key, this.position.y );
 		for ( const mesh of part.meshes ) {
 			mesh.setMatrixAt( slot, this.matrix );
 			mesh.instanceMatrix.needsUpdate = true;
+			if ( mesh.instancePrev ) {
+				const p = mesh.instancePrev.array;
+				p[ slot * 4 ] = 0;
+				p[ slot * 4 + 1 ] = prevY - this.position.y;
+				p[ slot * 4 + 2 ] = 0;
+				p[ slot * 4 + 3 ] = 1;
+				mesh.instancePrev.needsUpdate = true;
+			}
 		}
 	}
 
