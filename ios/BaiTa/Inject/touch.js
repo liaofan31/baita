@@ -44,8 +44,6 @@
 		.twm-down { right:130px; bottom:164px; width:56px; height:56px; }
 		.twm-fly { right:38px; bottom:140px; width:56px; height:56px; }
 		.twm-xray { right:38px; bottom:204px; width:56px; height:56px; }
-		.twm-auto { right:122px; bottom:20px; width:56px; height:56px; }
-		.twm-auto .twm-ico { font-size:14px; letter-spacing:.02em; }
 		.twm-hint { position:absolute; left:50%; bottom:18px; transform:translateX(-50%); font-size:12px;
 			color:rgba(255,248,234,.85); background:rgba(10,16,24,.4); padding:6px 14px; border-radius:20px;
 			transition:opacity .8s; white-space:nowrap; }
@@ -277,10 +275,9 @@
 				<button class="twm-btn twm-fly" data-btn="fly"><span class="twm-ico">飞</span><small>飞行</small></button>
 				<button class="twm-btn twm-down" data-btn="down"><span class="twm-ico">↓</span><small>下降</small></button>
 				<button class="twm-btn twm-up" data-btn="up"><span class="twm-ico">↥</span><small>跳跃</small></button>
-				<button class="twm-btn twm-auto" data-btn="auto" aria-pressed="false"><span class="twm-ico">自动</span><small>关</small></button>
 				<button class="twm-btn twm-pagoda" data-btn="pagoda"><span class="twm-ico">塔</span><small>造塔</small></button>
 			</div>
-			<div class="twm-hint">点「造塔」落塔 · 按住选规格 · 「自动」连续落塔 · 左下摇杆移动</div>`;
+			<div class="twm-hint">点「造塔」直接落塔 · 按住可选规格 · 左下摇杆移动 · 右侧拖动环视</div>`;
 		document.body.appendChild( root );
 		const $ = ( s ) => root.querySelector( s );
 		const base = $( '.twm-stick-base' ), knob = $( '.twm-stick-knob' ), zone = $( '.twm-stick-zone' );
@@ -394,8 +391,6 @@
 		hold( buttons.up, () => app.freeCam ? [ 'KeyE' ] : [ 'Space' ] );
 		hold( buttons.down, () => app.freeCam ? [ 'KeyQ' ] : [ 'KeyC' ] );
 		tap( buttons.fly, () => { app.setFreeCam( ! app.freeCam ); refreshButtons(); } );
-		// 自动造塔：点一下开始连续落塔，再点一下停下。按钮始终可点。
-		tap( buttons.auto, () => { if ( app.meritUI ) app.meritUI.toggleAuto(); refreshButtons(); } );
 		tap( buttons.xray, () => {
 			if ( ! app.enshrinement ) return;
 			app.enshrinement.setXray( ! app.enshrinement.xray );
@@ -639,10 +634,6 @@
 			const xray = !! app.enshrinement?.xray;
 			buttons.xray.classList.toggle( 'is-on', xray );
 			buttons.xray.setAttribute( 'aria-pressed', String( xray ) );
-			const auto = !! app.meritUI?.auto;
-			buttons.auto.classList.toggle( 'is-on', auto );
-			buttons.auto.setAttribute( 'aria-pressed', String( auto ) );
-			buttons.auto.querySelector( 'small' ).textContent = auto ? '开' : '关';
 			buttons.down.hidden = ! fly && ! swim;
 			buttons.down.querySelector( 'small' ).textContent = fly ? '下降' : '下潜';
 
@@ -678,7 +669,7 @@
 				<p class="twm-merit-note" data-role="mnote">福报 <b data-role="mmerit">0</b> · 每座白塔 108 点，切换福地不影响福报。</p>
 				<div class="twm-mfields-head">我的福地 · <b data-role="mfieldtotal">1</b> / 1000 处 · 切换后旧福地原样保留</div>
 				<div class="twm-mfields" data-role="mfields"></div>
-				<div class="twm-row"><button data-mact="visit" class="is-primary">进入福地</button><button data-mact="build">落下一塔</button><button data-mact="auto">自动造塔</button></div>
+				<div class="twm-row"><button data-mact="visit" class="is-primary">进入福地</button><button data-mact="build">落下一塔</button></div>
 				<div class="twm-row"><button data-mact="newfield">另辟新福地</button><button data-mact="overview">塔林全景</button></div>
 				<div class="twm-row"><button data-mact="expand">扩建塔位</button><button data-mact="main">返回主塔</button></div>
 			</div>
@@ -886,7 +877,6 @@
 			q( '[data-role="mcap"]' ).textContent = m( 'capacity' );
 			q( '[data-role="mtotal"]' ).textContent = m( 'total' );
 			q( '[data-role="mmerit"]' ).textContent = m( 'merit' );
-			q( '[data-mact="auto"]' ).textContent = merit.querySelector( '[data-action="auto"]' ).textContent;
 			q( '[data-mact="expand"]' ).textContent = merit.querySelector( '[data-action="expand"]' ).textContent;
 			q( '[data-mact="expand"]' ).disabled = merit.querySelector( '[data-action="expand"]' ).disabled;
 			if ( app.meritField ) {
